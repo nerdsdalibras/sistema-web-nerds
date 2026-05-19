@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Despesas{% endblock %}
+{% block page_title %}Despesas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-receipt"></i>Despesas</h1>
+  <a href="{{ url_for('nova_despesa') }}" class="btn-nerds btn-primary"><i class="fas fa-plus"></i>Nova Despesa</a>
+</div>
+<form method="GET" class="filter-bar">
+  <select name="mes" class="form-select">
+    <option value="">Todos os meses</option>
+    {% for m in meses %}<option value="{{ m }}" {% if m == mes_sel %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn-nerds btn-ghost"><i class="fas fa-filter"></i>Filtrar</button>
+  <a href="{{ url_for('despesas') }}" class="btn-nerds btn-ghost"><i class="fas fa-times"></i>Limpar</a>
+</form>
+<div class="kpi-grid" style="margin-bottom:16px;">
+  <div class="kpi-card red"><div class="kpi-label">Total</div><div class="kpi-value red">{{ total | brl }}</div></div>
+  <div class="kpi-card green"><div class="kpi-label">Pago</div><div class="kpi-value green">{{ total_pago | brl }}</div></div>
+  <div class="kpi-card yellow"><div class="kpi-label">Pendente</div><div class="kpi-value yellow">{{ total_pend | brl }}</div></div>
+</div>
+{% if despesas %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead><tr><th>Descrição</th><th>Categoria</th><th>Mês</th><th>Vencimento</th><th>Valor</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for d in despesas %}
+    <tr>
+      <td style="font-weight:600">{{ d.nome }}</td>
+      <td><span class="tag">{{ d.categoria or '—' }}</span></td>
+      <td><span class="tag">{{ d.mes_ref or '—' }}</span></td>
+      <td style="color:var(--fg-muted)">{{ d.data_vencimento.strftime('%d/%m/%Y') if d.data_vencimento else '—' }}</td>
+      <td style="font-weight:600">{{ d.valor | brl }}</td>
+      <td>
+        {% if d.pago %}
+          <span class="badge-status badge-pago">✓ Pago{% if d.data_pgto %} {{ d.data_pgto.strftime('%d/%m') }}{% endif %}</span>
+        {% else %}
+          <span class="badge-status badge-pendente">○ Pendente</span>
+        {% endif %}
+      </td>
+      <td>
+        <div class="d-flex gap-1">
+          {% if not d.pago %}
+          <form method="POST" action="{{ url_for('pagar_despesa', d_id=d.id) }}">
+            <button type="submit" class="btn-nerds btn-success btn-sm" title="Marcar como pago"><i class="fas fa-check"></i></button>
+          </form>
+          {% endif %}
+          {% if current_user.nivel == 'admin' %}
+          <form method="POST" action="{{ url_for('excluir_despesa', d_id=d.id) }}" onsubmit="return confirm('Excluir?')">
+            <button type="submit" class="btn-nerds btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper"><div class="empty-state"><i class="fas fa-receipt"></i><h3>Nenhuma despesa</h3><div class="mt-3"><a href="{{ url_for('nova_despesa') }}" class="btn-nerds btn-primary">+ Nova Despesa</a></div></div></div>
+{% endif %}
+{% endblock %}

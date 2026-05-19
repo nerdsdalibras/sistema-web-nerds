@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Novo Boleto{% endblock %}
+{% block page_title %}<i class="fas fa-barcode me-2" style="color:var(--accent)"></i>Adicionar Boleto{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-plus"></i>Novo Boleto Manual</h1>
+  <a href="{{ url_for('boletos') }}" class="btn-nerds btn-ghost">
+    <i class="fas fa-arrow-left"></i>Voltar
+  </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+<div class="form-nerds">
+
+  <div class="form-row">
+    <div class="form-group" style="flex:2">
+      <label class="form-label">Beneficiário (Quem vai receber) *</label>
+      <input type="text" name="beneficiario" class="form-control"
+             placeholder="Ex: Simples Nacional, Aluguel, Fornecedor..." required>
+    </div>
+    <div class="form-group" style="flex:1">
+      <label class="form-label">Valor (R$) *</label>
+      <input type="number" name="valor" class="form-control"
+             step="0.01" min="0" placeholder="0,00" required>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">Data de Vencimento</label>
+      <input type="date" name="data_vencimento" class="form-control">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        <option value="PENDENTE" selected>Pendente</option>
+        <option value="PAGO">Pago</option>
+      </select>
+    </div>
+    <div class="form-group" id="grupo_data_pgto" style="display:none">
+      <label class="form-label">Data do Pagamento</label>
+      <input type="date" name="data_pgto" class="form-control">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Código de Barras / Linha Digitável</label>
+    <input type="text" name="codigo_barras" class="form-control"
+           placeholder="00000.00000 00000.000000 00000.000000 0 00000000000000"
+           style="font-family:monospace">
+    <small style="color:var(--fg-muted);font-size:11px">Cole o código para facilitar o pagamento</small>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Observação</label>
+    <input type="text" name="observacao" class="form-control"
+           placeholder="Ex: Parcela 2/12, referência Janeiro/2026...">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Anexar PDF do Boleto</label>
+    <div style="border:2px dashed var(--border);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:.2s"
+         onclick="document.getElementById('pdf_file').click()"
+         onmouseenter="this.style.borderColor='var(--accent)'"
+         onmouseleave="this.style.borderColor='var(--border)'"
+         id="dropZone">
+      <i class="fas fa-file-pdf" style="font-size:32px;color:var(--red);margin-bottom:8px;display:block"></i>
+      <div id="pdfLabel" style="color:var(--fg-muted);font-size:13px">
+        Clique para selecionar o PDF do boleto
+      </div>
+    </div>
+    <input type="file" name="pdf" id="pdf_file" accept=".pdf" style="display:none"
+           onchange="document.getElementById('pdfLabel').textContent = this.files[0] ? this.files[0].name : 'Clique para selecionar o PDF do boleto'">
+    <small style="color:var(--fg-muted);font-size:11px">Opcional — ficará disponível para download</small>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-nerds btn-success">
+      <i class="fas fa-save"></i>Salvar Boleto
+    </button>
+    <a href="{{ url_for('boletos') }}" class="btn-nerds btn-ghost">Cancelar</a>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelector('[name="status"]').addEventListener('change', function() {
+    document.getElementById('grupo_data_pgto').style.display =
+      this.value === 'PAGO' ? 'block' : 'none';
+  });
+
+  // Drag & drop support
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor='var(--accent)'; });
+  dz.addEventListener('dragleave', () => dz.style.borderColor='var(--border)');
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.style.borderColor='var(--border)';
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      document.getElementById('pdf_file').files = dt.files;
+      document.getElementById('pdfLabel').textContent = file.name;
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Configuração de Email{% endblock %}
+{% block page_title %}Configuração de Email{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-envelope-open-text"></i>Configuração de Email</h1>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="POST">
+      <div class="form-nerds">
+        <div style="background:rgba(108,99,255,.08);border-radius:8px;padding:14px 16px;margin-bottom:20px;font-size:13px;color:var(--fg-muted);">
+          <i class="fas fa-info-circle me-2" style="color:var(--accent)"></i>
+          Para usar o Gmail, ative a verificação em duas etapas e crie uma
+          <strong style="color:var(--fg)">Senha de App</strong> em
+          <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:var(--accent)">myaccount.google.com/apppasswords</a>.
+          Use essa senha no campo abaixo (não a senha normal da conta).
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Servidor SMTP</label>
+            <input type="text" name="smtp_host" class="form-control"
+                   value="{{ cfg.smtp_host }}" placeholder="smtp.gmail.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Porta</label>
+            <input type="number" name="smtp_port" class="form-control"
+                   value="{{ cfg.smtp_port }}" placeholder="587">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email de envio (usuário SMTP)</label>
+          <input type="email" name="smtp_user" class="form-control"
+                 value="{{ cfg.smtp_user }}" placeholder="nerdsdalibras@gmail.com">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nome / Email exibido no "De:"</label>
+          <input type="text" name="smtp_from" class="form-control"
+                 value="{{ cfg.smtp_from }}" placeholder="nerdsdalibras@gmail.com">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Senha de App <span style="color:var(--fg-muted);font-weight:400">(deixe em branco para não alterar)</span></label>
+          <input type="password" name="smtp_pass" class="form-control"
+                 placeholder="{% if cfg.smtp_pass %}••••••••••••••••{% else %}Senha de App do Gmail{% endif %}">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" name="salvar" class="btn-nerds btn-primary">
+            <i class="fas fa-save"></i>Salvar
+          </button>
+          <button type="submit" name="testar" value="1" class="btn-nerds btn-ghost">
+            <i class="fas fa-paper-plane"></i>Salvar e Testar
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-nerds">
+      <h6 style="font-weight:700;color:var(--fg);margin-bottom:16px">
+        <i class="fas fa-question-circle me-2" style="color:var(--accent)"></i>Como criar Senha de App no Gmail
+      </h6>
+      <ol style="color:var(--fg-muted);font-size:13px;padding-left:18px;line-height:2;">
+        <li>Acesse <strong style="color:var(--fg)">myaccount.google.com</strong></li>
+        <li>Vá em <strong style="color:var(--fg)">Segurança</strong></li>
+        <li>Ative <strong style="color:var(--fg)">Verificação em 2 etapas</strong></li>
+        <li>Busque por <strong style="color:var(--fg)">Senhas de app</strong></li>
+        <li>Crie uma senha para <em>Outro (nome personalizado)</em></li>
+        <li>Copie a senha de 16 caracteres e cole aqui</li>
+      </ol>
+      <div style="margin-top:16px;padding:12px;background:var(--panel2);border-radius:8px;font-size:12px;color:var(--fg-muted);">
+        <i class="fas fa-shield-alt me-1" style="color:var(--green)"></i>
+        A senha fica salva apenas localmente no banco de dados do sistema.
+      </div>
+    </div>
+
+    <div class="card-nerds mt-3">
+      <h6 style="font-weight:700;color:var(--fg);margin-bottom:12px">
+        <i class="fas fa-check-circle me-2" style="color:var(--green)"></i>Status atual
+      </h6>
+      {% if cfg.smtp_user and cfg.smtp_pass %}
+        <span class="badge-status badge-pago"><i class="fas fa-check"></i> Email configurado</span>
+        <div style="font-size:12px;color:var(--fg-muted);margin-top:8px">
+          Conta: <strong style="color:var(--fg)">{{ cfg.smtp_user }}</strong>
+        </div>
+      {% else %}
+        <span class="badge-status badge-pendente"><i class="fas fa-exclamation"></i> Não configurado</span>
+        <div style="font-size:12px;color:var(--fg-muted);margin-top:8px">
+          Configure para poder enviar convites aos intérpretes.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

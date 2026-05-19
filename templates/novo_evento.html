@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Novo Evento{% endblock %}
+{% block page_title %}Novo Evento / OS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-calendar-plus"></i>Novo Evento / OS</h1>
+  <a href="{{ url_for('eventos') }}" class="btn-nerds btn-ghost"><i class="fas fa-arrow-left"></i>Voltar</a>
+</div>
+
+<form method="POST">
+  <div class="form-nerds">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Data do Evento *</label>
+        <input type="date" name="data" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mês de Referência</label>
+        <input type="text" name="mes_ref" class="form-control" placeholder="Maio/2026">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Tomador / Cliente</label>
+        <select name="cliente_id" class="form-select">
+          <option value="">— Selecione —</option>
+          {% for c in clientes %}
+          <option value="{{ c.id }}">{{ c.nome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Intérprete</label>
+        <select name="interprete_id" class="form-select">
+          <option value="">— Selecione —</option>
+          {% for i in interpretes %}
+          <option value="{{ i.id }}">{{ i.nome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Descrição do Evento</label>
+      <input type="text" name="descricao" class="form-control"
+             placeholder="Ex: Evento cultural presencial — 2h">
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label">Horas Realizadas</label>
+        <input type="number" name="horas" id="horas" class="form-control"
+               placeholder="2" step="0.5" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valor Cobrado do Cliente (R$)</label>
+        <input type="text" name="valor_cobrado" id="valor_cobrado" class="form-control"
+               placeholder="886,50">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valor Combinado c/ Intérprete (R$)</label>
+        <input type="text" name="valor_interprete" id="valor_interprete" class="form-control"
+               placeholder="450,00">
+      </div>
+    </div>
+
+    <!-- Cálculo automático do lucro -->
+    <div id="lucro-preview" style="background:var(--panel2);border-radius:10px;padding:16px;margin-bottom:16px;display:none;">
+      <div style="color:var(--fg-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">
+        <i class="fas fa-calculator me-1"></i>Cálculo automático
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div>
+          <div style="color:var(--fg-muted);font-size:11px;">Valor cobrado</div>
+          <div id="lp-cobrado" style="font-weight:600"></div>
+        </div>
+        <div>
+          <div style="color:var(--fg-muted);font-size:11px;">(-) Imposto 11,5%</div>
+          <div id="lp-imposto" style="color:var(--red)"></div>
+        </div>
+        <div>
+          <div style="color:var(--fg-muted);font-size:11px;">(-) Intérprete</div>
+          <div id="lp-interprete" style="color:var(--yellow)"></div>
+        </div>
+        <div>
+          <div style="color:var(--fg-muted);font-size:11px;">= Lucro da empresa</div>
+          <div id="lp-lucro" style="font-weight:800;font-size:18px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Nota Fiscal Vinculada</label>
+      <select name="nf_id" class="form-select">
+        <option value="">— Nenhuma —</option>
+        {% for n in notas %}
+        <option value="{{ n.id }}">NF {{ n.numero }} — {{ n.cliente.nome if n.cliente else '?' }} — {{ n.valor | brl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-nerds btn-primary"><i class="fas fa-save"></i>Salvar Evento</button>
+      <a href="{{ url_for('eventos') }}" class="btn-nerds btn-ghost">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fmt(v) {
+  return 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function calcular() {
+  const cobrado   = parseFloat(document.getElementById('valor_cobrado').value.replace(',','.')) || 0;
+  const interp    = parseFloat(document.getElementById('valor_interprete').value.replace(',','.')) || 0;
+  const imposto   = cobrado * 0.115;
+  const lucro     = cobrado - imposto - interp;
+  const preview   = document.getElementById('lucro-preview');
+
+  if (cobrado > 0) {
+    document.getElementById('lp-cobrado').textContent   = fmt(cobrado);
+    document.getElementById('lp-imposto').textContent   = '- ' + fmt(imposto);
+    document.getElementById('lp-interprete').textContent= '- ' + fmt(interp);
+    const el = document.getElementById('lp-lucro');
+    el.textContent = fmt(lucro);
+    el.style.color = lucro >= 0 ? 'var(--green)' : 'var(--red)';
+    preview.style.display = 'block';
+  } else {
+    preview.style.display = 'none';
+  }
+}
+document.getElementById('valor_cobrado').addEventListener('input', calcular);
+document.getElementById('valor_interprete').addEventListener('input', calcular);
+</script>
+{% endblock %}

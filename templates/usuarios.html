@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Usuários{% endblock %}
+{% block page_title %}Usuários do Sistema{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-users-cog"></i>Usuários</h1>
+  <a href="{{ url_for('novo_usuario') }}" class="btn-nerds btn-primary"><i class="fas fa-plus"></i>Novo Usuário</a>
+</div>
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead><tr><th>Nome</th><th>Usuário</th><th>Nível</th><th>Criado em</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+    <tr>
+      <td style="font-weight:600">{{ u.nome }}</td>
+      <td style="font-family:monospace;color:var(--accent)">{{ u.username }}</td>
+      <td><span class="badge-status badge-{{ u.nivel }}">{{ u.nivel }}</span></td>
+      <td style="color:var(--fg-muted)">{{ u.criado_em.strftime('%d/%m/%Y') }}</td>
+      <td><span class="badge-status {% if u.ativo %}badge-pago{% else %}badge-cancelada{% endif %}">{{ 'Ativo' if u.ativo else 'Inativo' }}</span></td>
+      <td>
+        {% if u.id != current_user.id %}
+        <form method="POST" action="{{ url_for('toggle_usuario', u_id=u.id) }}">
+          <button type="submit" class="btn-nerds btn-ghost btn-sm">
+            {{ 'Desativar' if u.ativo else 'Ativar' }}
+          </button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

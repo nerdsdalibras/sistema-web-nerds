@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Nova Nota Fiscal{% endblock %}
+{% block page_title %}Nova Nota Fiscal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-plus"></i>Nova Nota Fiscal</h1>
+  <a href="{{ url_for('notas') }}" class="btn-nerds btn-ghost"><i class="fas fa-arrow-left"></i>Voltar</a>
+</div>
+
+<form method="POST">
+  <div class="form-nerds">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Número da NF *</label>
+        <input type="text" name="numero" class="form-control" placeholder="000059" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mês de Referência</label>
+        <input type="text" name="mes_ref" class="form-control" placeholder="Maio/2026">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tomador (Cliente)</label>
+      <select name="cliente_id" class="form-select">
+        <option value="">— Selecione —</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}">{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Valor da NF (R$) *</label>
+        <input type="text" name="valor" class="form-control" placeholder="886,50" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Imposto (%)</label>
+        <input type="number" name="imposto_pct" class="form-control" value="11.5" step="0.01" min="0" max="100">
+      </div>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label">Data de Emissão</label>
+        <input type="date" name="data_emissao" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data de Envio</label>
+        <input type="date" name="data_envio" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data de Pagamento</label>
+        <input type="date" name="data_pagamento" class="form-control">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        <option value="EMITIDA">EMITIDA</option>
+        <option value="ENVIADA">ENVIADA</option>
+        <option value="PAGO">PAGO</option>
+        <option value="CANCELADA">CANCELADA</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Observações</label>
+      <textarea name="observacao" class="form-control" rows="2" placeholder="Ex: NF de serviços referente a Abril/2026..."></textarea>
+    </div>
+
+    <!-- Pipeline da NF -->
+    <div style="background:var(--panel2);border-radius:var(--radius);padding:16px;border:1px solid var(--border)">
+      <div style="font-size:12px;font-weight:600;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px">
+        <i class="fas fa-tasks me-2" style="color:var(--accent)"></i>Pipeline da NF
+      </div>
+      <div class="form-group">
+        <label class="form-label">Empenho / Nº NF do cliente</label>
+        <input type="text" name="empenho" class="form-control"
+               placeholder="Ex: NF 000049 ou número do empenho"
+               style="font-family:monospace">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="exige_certidoes" style="width:16px;height:16px;accent-color:var(--yellow)">
+          <span><i class="fas fa-certificate me-1" style="color:var(--yellow)"></i>Cliente exige certidões</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="relatorio_recebido" style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-clipboard-check me-1" style="color:var(--green)"></i>Relatório recebido</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="nf_pedida_contador" style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-phone me-1" style="color:var(--green)"></i>NF pedida ao contador</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="contador_enviou_nf" style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-envelope me-1" style="color:var(--green)"></i>Contador enviou NF</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="nf_enviada_tomador" style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-paper-plane me-1" style="color:var(--green)"></i>NF enviada ao tomador</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Preview do cálculo -->
+    <div id="calc-preview" style="background:var(--panel2);border-radius:8px;padding:14px;margin-top:4px;font-size:13px;display:none;">
+      <div style="color:var(--fg-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Prévia do cálculo</div>
+      <div class="d-flex justify-content-between"><span>Valor bruto:</span><span id="p-bruto" style="font-weight:600"></span></div>
+      <div class="d-flex justify-content-between" style="color:var(--red)"><span>(-) Imposto:</span><span id="p-imposto"></span></div>
+      <div class="d-flex justify-content-between" style="color:var(--green);font-weight:700;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><span>= Valor líquido:</span><span id="p-liquido"></span></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-nerds btn-primary"><i class="fas fa-save"></i>Salvar NF</button>
+      <a href="{{ url_for('notas') }}" class="btn-nerds btn-ghost">Cancelar</a>
+    </div>
+  </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fmt(v) {
+  return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function atualizar() {
+  const valStr = document.querySelector('[name=valor]').value.replace(',','.');
+  const pctStr = document.querySelector('[name=imposto_pct]').value;
+  const val = parseFloat(valStr) || 0;
+  const pct = parseFloat(pctStr) || 11.5;
+  if (val > 0) {
+    const imp = val * pct / 100;
+    document.getElementById('p-bruto').textContent = fmt(val);
+    document.getElementById('p-imposto').textContent = '- ' + fmt(imp);
+    document.getElementById('p-liquido').textContent = fmt(val - imp);
+    document.getElementById('calc-preview').style.display = 'block';
+  } else {
+    document.getElementById('calc-preview').style.display = 'none';
+  }
+}
+document.querySelector('[name=valor]').addEventListener('input', atualizar);
+document.querySelector('[name=imposto_pct]').addEventListener('input', atualizar);
+</script>
+{% endblock %}

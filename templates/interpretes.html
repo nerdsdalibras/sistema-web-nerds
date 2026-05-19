@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Intérpretes{% endblock %}
+{% block page_title %}Intérpretes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-hands"></i>Intérpretes</h1>
+  <a href="{{ url_for('novo_interprete') }}" class="btn-nerds btn-primary"><i class="fas fa-plus"></i>Novo Intérprete</a>
+</div>
+{% if interpretes %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead><tr><th>Nome</th><th>Chave PIX</th><th>Banco</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for i in interpretes %}
+    <tr>
+      <td style="font-weight:600">{{ i.nome }}</td>
+      <td style="font-family:monospace;color:var(--fg-muted)">{{ i.pix or '—' }}</td>
+      <td style="color:var(--fg-muted)">{{ i.banco or '—' }}</td>
+      <td><span class="badge-status {% if i.ativo %}badge-pago{% else %}badge-cancelada{% endif %}">{{ 'Ativo' if i.ativo else 'Inativo' }}</span></td>
+      <td><a href="{{ url_for('editar_interprete', i_id=i.id) }}" class="btn-nerds btn-ghost btn-sm"><i class="fas fa-edit"></i></a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper"><div class="empty-state"><i class="fas fa-hands"></i><h3>Nenhum intérprete</h3><div class="mt-3"><a href="{{ url_for('novo_interprete') }}" class="btn-nerds btn-primary">+ Novo Intérprete</a></div></div></div>
+{% endif %}
+{% endblock %}

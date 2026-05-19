@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmação — Nerds da Libras</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0F172A;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #1E293B;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .header {
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .header.aceito   { background: linear-gradient(135deg, #15803D, #22C55E); }
+    .header.recusado { background: linear-gradient(135deg, #991B1B, #EF4444); }
+    .header.invalido { background: linear-gradient(135deg, #475569, #64748B); }
+    .header-icon { font-size: 52px; margin-bottom: 12px; }
+    .header h1 { color: #fff; font-size: 24px; margin-bottom: 6px; }
+    .header p  { color: rgba(255,255,255,.8); font-size: 14px; }
+
+    .body { padding: 28px 24px; }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .label { color: #94A3B8; }
+    .detail-row .value { color: #E2E8F0; font-weight: 600; }
+
+    .interprete-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,.15);
+      color: #a5b4fc;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .status-msg {
+      text-align: center;
+      padding: 20px 0 8px;
+      font-size: 15px;
+      color: #94A3B8;
+    }
+    .status-msg strong { display: block; font-size: 18px; margin-bottom: 6px; }
+    .status-msg strong.aceito   { color: #22C55E; }
+    .status-msg strong.recusado { color: #EF4444; }
+
+    .footer {
+      background: #0F172A;
+      padding: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: #475569;
+    }
+    .footer span { color: #6C63FF; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  {% if status == 'invalido' %}
+    <div class="header invalido">
+      <div class="header-icon">⚠️</div>
+      <h1>Link Inválido</h1>
+      <p>Este link não existe ou já foi utilizado.</p>
+    </div>
+    <div class="body">
+      <div class="status-msg">
+        <p>Por favor, entre em contato com a Nerds da Libras para mais informações.</p>
+      </div>
+    </div>
+
+  {% elif status == 'aceito' %}
+    <div class="header aceito">
+      <div class="header-icon">✅</div>
+      <h1>Evento Aceito!</h1>
+      <p>Sua confirmação foi registrada com sucesso.</p>
+    </div>
+    <div class="body">
+      <div style="text-align:center;margin-bottom:20px">
+        <span class="interprete-badge">
+          <i class="fas fa-hands"></i>
+          {{ ev.interprete.nome if ev.interprete else '—' }}
+        </span>
+      </div>
+      <div class="detail-row"><span class="label">Data</span><span class="value">{{ ev.data.strftime('%d/%m/%Y') }}</span></div>
+      <div class="detail-row"><span class="label">Local / Tomador</span><span class="value">{{ ev.cliente.nome if ev.cliente else '—' }}</span></div>
+      {% if ev.descricao %}<div class="detail-row"><span class="label">Descrição</span><span class="value">{{ ev.descricao }}</span></div>{% endif %}
+      <div class="detail-row"><span class="label">Horas</span><span class="value">{{ ev.horas }}h</span></div>
+      <div class="detail-row"><span class="label">Seu valor</span><span class="value" style="color:#22C55E;font-size:16px">R$ {{ '%.2f'|format(ev.valor_interprete) | replace('.', ',') }}</span></div>
+      <div class="status-msg">
+        <strong class="aceito">✓ Você aceitou este evento!</strong>
+        <span>Confirmado em {{ ev.data_confirmacao.strftime('%d/%m/%Y às %H:%M') if ev.data_confirmacao else '—' }}</span>
+      </div>
+    </div>
+
+  {% elif status == 'recusado' %}
+    <div class="header recusado">
+      <div class="header-icon">❌</div>
+      <h1>Evento Recusado</h1>
+      <p>Sua resposta foi registrada.</p>
+    </div>
+    <div class="body">
+      <div style="text-align:center;margin-bottom:20px">
+        <span class="interprete-badge">
+          <i class="fas fa-hands"></i>
+          {{ ev.interprete.nome if ev.interprete else '—' }}
+        </span>
+      </div>
+      <div class="detail-row"><span class="label">Data</span><span class="value">{{ ev.data.strftime('%d/%m/%Y') }}</span></div>
+      <div class="detail-row"><span class="label">Local / Tomador</span><span class="value">{{ ev.cliente.nome if ev.cliente else '—' }}</span></div>
+      <div class="status-msg">
+        <strong class="recusado">✗ Você recusou este evento.</strong>
+        <span>A equipe Nerds da Libras foi notificada.</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="footer">
+    <span>🤟 Nerds da Libras</span> &nbsp;·&nbsp; Sistema de Gestão
+  </div>
+</div>
+</body>
+</html>

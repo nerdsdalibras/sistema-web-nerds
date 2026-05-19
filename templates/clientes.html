@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Clientes{% endblock %}
+{% block page_title %}Clientes / Tomadores{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-building"></i>Clientes / Tomadores</h1>
+  <a href="{{ url_for('novo_cliente') }}" class="btn-nerds btn-primary"><i class="fas fa-plus"></i>Novo Cliente</a>
+</div>
+{% if clientes %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead><tr><th>Nome</th><th>CNPJ</th><th>Cidade / UF</th><th>ISS %</th><th>Certidões</th><th></th></tr></thead>
+    <tbody>
+    {% for c in clientes %}
+    <tr>
+      <td style="font-weight:600">{{ c.nome }}</td>
+      <td style="font-family:monospace;color:var(--fg-muted)">{{ c.cnpj or '—' }}</td>
+      <td style="color:var(--fg-muted)">{{ c.cidade }}{% if c.estado %}/{{ c.estado }}{% endif %}</td>
+      <td><span class="tag">{{ c.iss_aliquota }}%</span></td>
+      <td>{% if c.exige_certidoes %}<span class="badge-status badge-pendente">Sim</span>{% else %}<span style="color:var(--fg-muted)">Não</span>{% endif %}</td>
+      <td><a href="{{ url_for('editar_cliente', c_id=c.id) }}" class="btn-nerds btn-ghost btn-sm"><i class="fas fa-edit"></i></a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper"><div class="empty-state"><i class="fas fa-building"></i><h3>Nenhum cliente</h3><p>Cadastre os tomadores de serviço.</p><div class="mt-3"><a href="{{ url_for('novo_cliente') }}" class="btn-nerds btn-primary">+ Novo Cliente</a></div></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Eventos / OS{% endblock %}
+{% block page_title %}<i class="fas fa-calendar-check me-2" style="color:var(--accent)"></i>Eventos / Ordens de Serviço{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-calendar-check"></i>Eventos / OS</h1>
+  <a href="{{ url_for('novo_evento') }}" class="btn-nerds btn-primary">
+    <i class="fas fa-plus"></i>Novo Evento
+  </a>
+</div>
+
+<!-- Filtro -->
+<form method="GET" class="filter-bar">
+  <select name="mes" class="form-select">
+    <option value="">Todos os meses</option>
+    {% for m in meses %}<option value="{{ m }}" {% if m == mes_sel %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn-nerds btn-ghost"><i class="fas fa-filter"></i>Filtrar</button>
+  <a href="{{ url_for('eventos') }}" class="btn-nerds btn-ghost"><i class="fas fa-times"></i>Limpar</a>
+</form>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="margin-bottom:16px;">
+  <div class="kpi-card purple">
+    <div class="kpi-label">Total Cobrado</div>
+    <div class="kpi-value">{{ total_cobrado | brl }}</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">Impostos</div>
+    <div class="kpi-value red">- {{ total_imposto | brl }}</div>
+  </div>
+  <div class="kpi-card yellow">
+    <div class="kpi-label">Total Intérpretes</div>
+    <div class="kpi-value yellow">- {{ total_interpretes | brl }}</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Lucro Total</div>
+    <div class="kpi-value {% if total_lucro >= 0 %}green{% else %}red{% endif %}">{{ total_lucro | brl }}</div>
+  </div>
+</div>
+
+{% if eventos %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Tomador</th>
+        <th>Intérprete</th>
+        <th>Horas</th>
+        <th>Valor Cobrado</th>
+        <th>Imposto</th>
+        <th>Vl. Intérprete</th>
+        <th>Lucro</th>
+        <th>NF</th>
+        <th>Confirmação</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in eventos %}
+      <tr>
+        <td style="color:var(--fg-muted)">{{ ev.data.strftime('%d/%m/%Y') }}</td>
+        <td style="font-weight:600">{{ ev.cliente.nome if ev.cliente else '—' }}</td>
+        <td>{{ ev.interprete.nome if ev.interprete else '—' }}</td>
+        <td style="text-align:center">{{ ev.horas }}h</td>
+        <td style="font-weight:600">{{ ev.valor_cobrado | brl }}</td>
+        <td style="color:var(--red)">- {{ ev.imposto_valor | brl }}</td>
+        <td style="color:var(--yellow)">- {{ ev.valor_interprete | brl }}</td>
+        <td style="font-weight:700;color:{% if ev.lucro_evento >= 0 %}var(--green){% else %}var(--red){% endif %}">
+          {{ ev.lucro_evento | brl }}
+        </td>
+        <td>
+          {% if ev.nf %}
+            <span style="font-family:monospace;color:var(--accent)">{{ ev.nf.numero }}</span>
+          {% else %}
+            <span style="color:var(--fg-muted)">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% set si = ev.status_interprete or 'NAO_ENVIADO' %}
+          {% if si == 'ACEITO' %}
+            <span class="badge-status badge-pago"><i class="fas fa-check"></i> Aceito</span>
+            {% if ev.data_confirmacao %}
+            <div style="font-size:10px;color:var(--fg-muted);margin-top:3px">{{ ev.data_confirmacao.strftime('%d/%m %H:%M') }}</div>
+            {% endif %}
+          {% elif si == 'RECUSADO' %}
+            <span class="badge-status badge-cancelada"><i class="fas fa-times"></i> Recusado</span>
+          {% elif si == 'AGUARDANDO' %}
+            <span class="badge-status badge-enviada"><i class="fas fa-clock"></i> Aguardando</span>
+          {% else %}
+            <span style="color:var(--fg-muted);font-size:12px">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            {% if ev.interprete and ev.interprete.email %}
+              <form method="POST" action="{{ url_for('enviar_convite', ev_id=ev.id) }}"
+                    onsubmit="return confirm('Enviar convite para {{ ev.interprete.nome }} ({{ ev.interprete.email }})?')">
+                <button type="submit" class="btn-nerds btn-primary btn-sm" title="Enviar convite por email">
+                  <i class="fas fa-paper-plane"></i>
+                </button>
+              </form>
+            {% elif ev.interprete %}
+              <span title="Intérprete sem email cadastrado" style="color:var(--fg-muted);font-size:12px;padding:5px 8px;">
+                <i class="fas fa-envelope-open" style="opacity:.4"></i>
+              </span>
+            {% endif %}
+            {% if current_user.nivel == 'admin' %}
+            <form method="POST" action="{{ url_for('excluir_evento', ev_id=ev.id) }}"
+                  onsubmit="return confirm('Excluir este evento?')">
+              <button type="submit" class="btn-nerds btn-danger btn-sm" title="Excluir">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" style="color:var(--fg-muted)">{{ eventos|length }} evento(s)</td>
+        <td style="color:var(--fg)">{{ total_cobrado | brl }}</td>
+        <td style="color:var(--red)">- {{ total_imposto | brl }}</td>
+        <td style="color:var(--yellow)">- {{ total_interpretes | brl }}</td>
+        <td style="color:var(--green);font-weight:700">{{ total_lucro | brl }}</td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper">
+  <div class="empty-state">
+    <i class="fas fa-calendar-times"></i>
+    <h3>Nenhum evento cadastrado</h3>
+    <p>Registre os eventos/atendimentos para calcular o lucro por serviço.</p>
+    <div class="mt-3"><a href="{{ url_for('novo_evento') }}" class="btn-nerds btn-primary">+ Novo Evento</a></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

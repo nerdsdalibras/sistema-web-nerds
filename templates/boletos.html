@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}Boletos a Pagar{% endblock %}
+{% block page_title %}<i class="fas fa-barcode me-2" style="color:var(--accent)"></i>Boletos a Pagar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-barcode"></i>Boletos a Pagar</h1>
+  <div class="d-flex gap-2 flex-wrap">
+    <!-- Buscar Gmail -->
+    <form method="POST" action="{{ url_for('boletos_buscar_gmail') }}" class="d-flex gap-1">
+      <select name="dias" class="form-select" style="width:auto">
+        <option value="30">30 dias</option>
+        <option value="60">60 dias</option>
+        <option value="90" selected>90 dias</option>
+      </select>
+      <button type="submit" class="btn-nerds btn-ghost">
+        <i class="fab fa-google"></i>Buscar no Gmail
+      </button>
+    </form>
+    <!-- Buscar Inter -->
+    <form method="POST" action="{{ url_for('boletos_buscar_inter') }}" class="d-flex gap-1">
+      <button type="submit" class="btn-nerds btn-ghost" style="color:#ff6b00;border-color:#ff6b00">
+        <i class="fas fa-university"></i>Sincronizar Inter
+      </button>
+    </form>
+    <a href="{{ url_for('novo_boleto') }}" class="btn-nerds btn-primary">
+      <i class="fas fa-plus"></i>Adicionar Manual
+    </a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="margin-bottom:16px">
+  <div class="kpi-card yellow">
+    <div class="kpi-label">Total Pendente</div>
+    <div class="kpi-value yellow">{{ total_pendente | brl }}</div>
+    <div class="kpi-sub">A pagar</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">Vencidos</div>
+    <div class="kpi-value red">{{ total_vencido | brl }}</div>
+    <div class="kpi-sub">{{ count_vencido }} boleto(s) em atraso</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Total Pago</div>
+    <div class="kpi-value green">{{ total_pago | brl }}</div>
+  </div>
+</div>
+
+<!-- Filtros -->
+<form method="GET" class="filter-bar">
+  <select name="status" class="form-select" onchange="this.form.submit()">
+    <option value="" {% if not status_sel %}selected{% endif %}>Todos os status</option>
+    <option value="PENDENTE"  {% if status_sel=='PENDENTE'  %}selected{% endif %}>Pendente</option>
+    <option value="VENCIDO"   {% if status_sel=='VENCIDO'   %}selected{% endif %}>Vencido</option>
+    <option value="PAGO"      {% if status_sel=='PAGO'      %}selected{% endif %}>Pago</option>
+  </select>
+  <select name="origem" class="form-select" onchange="this.form.submit()">
+    <option value="" {% if not origem_sel %}selected{% endif %}>Todas as origens</option>
+    <option value="gmail"  {% if origem_sel=='gmail'  %}selected{% endif %}>Gmail</option>
+    <option value="inter"  {% if origem_sel=='inter'  %}selected{% endif %}>Banco Inter</option>
+    <option value="manual" {% if origem_sel=='manual' %}selected{% endif %}>Manual</option>
+  </select>
+  <a href="{{ url_for('boletos') }}" class="btn-nerds btn-ghost"><i class="fas fa-times"></i>Limpar</a>
+</form>
+
+{% if count_vencido > 0 %}
+<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13px;color:#fca5a5;">
+  <i class="fas fa-exclamation-triangle me-2"></i>
+  <strong>{{ count_vencido }} boleto(s) vencido(s)!</strong>
+  <a href="{{ url_for('boletos') }}?status=VENCIDO" style="color:#fca5a5;margin-left:8px;text-decoration:underline">Ver agora →</a>
+</div>
+{% endif %}
+
+{% if boletos %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead>
+      <tr>
+        <th>Beneficiário</th>
+        <th>Valor</th>
+        <th>Vencimento</th>
+        <th>Situação</th>
+        <th>Código de Barras</th>
+        <th>Origem</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in boletos %}
+    {% set sr = b.status_real %}
+    <tr {% if sr == 'VENCIDO' %}style="background:rgba(239,68,68,.04)"{% endif %}>
+      <td>
+        <div style="font-weight:600;color:var(--fg)">{{ b.beneficiario or '—' }}</div>
+        {% if b.observacao %}
+        <div style="font-size:11px;color:var(--fg-muted)">{{ b.observacao[:60] }}</div>
+        {% endif %}
+      </td>
+      <td style="font-weight:700;font-size:15px;color:{% if sr=='PAGO' %}var(--green){% elif sr=='VENCIDO' %}var(--red){% else %}var(--fg){% endif %}">
+        {{ b.valor | brl }}
+      </td>
+      <td>
+        {% if b.data_vencimento %}
+          <div style="font-weight:600;color:{% if sr=='VENCIDO' %}var(--red){% elif b.dias_vencimento is not none and b.dias_vencimento <= 3 %}var(--yellow){% else %}var(--fg){% endif %}">
+            {{ b.data_vencimento.strftime('%d/%m/%Y') }}
+          </div>
+          {% if b.status == 'PENDENTE' and b.dias_vencimento is not none %}
+            {% if b.dias_vencimento < 0 %}
+              <div style="font-size:11px;color:var(--red)">{{ b.dias_vencimento|abs }} dia(s) em atraso</div>
+            {% elif b.dias_vencimento == 0 %}
+              <div style="font-size:11px;color:var(--yellow)">Vence hoje!</div>
+            {% elif b.dias_vencimento <= 5 %}
+              <div style="font-size:11px;color:var(--yellow)">Vence em {{ b.dias_vencimento }} dia(s)</div>
+            {% endif %}
+          {% endif %}
+          {% if b.status == 'PAGO' and b.data_pgto %}
+            <div style="font-size:11px;color:var(--fg-muted)">Pago: {{ b.data_pgto.strftime('%d/%m/%Y') }}</div>
+          {% endif %}
+        {% else %}
+          <span style="color:var(--fg-muted)">—</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if sr == 'PAGO' %}
+          <span class="badge-status badge-pago">✓ Pago</span>
+        {% elif sr == 'VENCIDO' %}
+          <span class="badge-status badge-cancelada">⚠ Vencido</span>
+        {% else %}
+          <span class="badge-status badge-pendente">○ Pendente</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if b.codigo_barras %}
+          <div style="font-family:monospace;font-size:11px;color:var(--fg-muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+               title="{{ b.codigo_barras }}">
+            {{ b.codigo_barras }}
+          </div>
+          <button onclick="navigator.clipboard.writeText('{{ b.codigo_barras.replace(' ','') }}').then(()=>alert('Código copiado!'))"
+                  class="btn-nerds btn-ghost btn-sm" style="margin-top:4px;font-size:10px">
+            <i class="fas fa-copy"></i>Copiar
+          </button>
+        {% else %}
+          <span style="color:var(--fg-muted)">—</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if b.origem == 'gmail' %}
+          <span class="tag" style="color:#ea4335"><i class="fab fa-google"></i> Gmail</span>
+        {% elif b.origem == 'inter' %}
+          <span class="tag" style="color:#ff6b00"><i class="fas fa-university"></i> Inter</span>
+        {% else %}
+          <span class="tag">Manual</span>
+        {% endif %}
+      </td>
+      <td>
+        <div class="d-flex gap-1 flex-wrap">
+          {% if b.status != 'PAGO' %}
+          <form method="POST" action="{{ url_for('pagar_boleto', b_id=b.id) }}"
+                onsubmit="return confirm('Marcar como pago?')">
+            <button type="submit" class="btn-nerds btn-success btn-sm" title="Marcar como pago">
+              <i class="fas fa-check"></i>
+            </button>
+          </form>
+          {% endif %}
+          {% if b.pdf_path %}
+          <a href="{{ url_for('download_boleto_pdf', b_id=b.id) }}" class="btn-nerds btn-ghost btn-sm" title="Baixar PDF">
+            <i class="fas fa-file-pdf" style="color:var(--red)"></i>
+          </a>
+          {% endif %}
+          {% if current_user.nivel == 'admin' %}
+          <form method="POST" action="{{ url_for('excluir_boleto', b_id=b.id) }}"
+                onsubmit="return confirm('Excluir boleto?')">
+            <button type="submit" class="btn-nerds btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper">
+  <div class="empty-state">
+    <i class="fas fa-barcode"></i>
+    <h3>Nenhum boleto encontrado</h3>
+    <p>Clique em <strong>Buscar no Gmail</strong> para importar automaticamente,<br>ou <strong>Adicionar Manual</strong> para incluir um boleto.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

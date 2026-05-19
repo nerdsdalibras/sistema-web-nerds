@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Config. Banco Inter{% endblock %}
+{% block page_title %}<i class="fas fa-university me-2" style="color:#ff6b00"></i>Configuração — Banco Inter{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-university" style="color:#ff6b00"></i>Banco Inter — API Open Finance</h1>
+  <a href="{{ url_for('boletos') }}" class="btn-nerds btn-ghost">
+    <i class="fas fa-arrow-left"></i>Voltar
+  </a>
+</div>
+
+<!-- Status -->
+{% if inter_ok %}
+<div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);border-radius:var(--radius);padding:12px 16px;margin-bottom:20px;font-size:13px;color:#6ee7b7;display:flex;align-items:center;gap:10px">
+  <i class="fas fa-check-circle" style="font-size:18px"></i>
+  <div>
+    <strong>API Banco Inter configurada!</strong>
+    <div style="margin-top:2px;opacity:.8">Client ID: {{ inter_client_id[:8] }}... — Certificados carregados</div>
+  </div>
+</div>
+{% else %}
+<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:var(--radius);padding:12px 16px;margin-bottom:20px;font-size:13px;color:#fca5a5;display:flex;align-items:center;gap:10px">
+  <i class="fas fa-exclamation-triangle" style="font-size:18px"></i>
+  <div>
+    <strong>API ainda não configurada.</strong>
+    <div style="margin-top:2px;opacity:.8">Preencha os dados abaixo para ativar a sincronização automática de boletos.</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Instruções -->
+<details style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:24px">
+  <summary style="cursor:pointer;font-weight:600;color:var(--fg);font-size:13px;list-style:none">
+    <i class="fas fa-book-open me-2" style="color:#ff6b00"></i>Como obter as credenciais do Banco Inter
+    <i class="fas fa-chevron-down ms-2" style="font-size:11px;opacity:.6"></i>
+  </summary>
+  <div style="margin-top:16px;font-size:13px;color:var(--fg-muted);line-height:1.8">
+    <ol style="padding-left:20px">
+      <li>Acesse <strong>developers.inter.co</strong> e faça login com sua conta PJ</li>
+      <li>Vá em <strong>"Meus Aplicativos"</strong> → <strong>"Criar Novo Aplicativo"</strong></li>
+      <li>Marque o escopo <strong>"Boletos"</strong> (leitura) e confirme</li>
+      <li>Copie o <strong>Client ID</strong> e <strong>Client Secret</strong></li>
+      <li>Em <strong>"Certificados"</strong>, baixe o par: <code>certificado.crt</code> e <code>chave-privada.key</code></li>
+      <li>Salve os arquivos em alguma pasta do computador (ex: <code>C:\Inter\</code>)</li>
+      <li>Preencha os campos abaixo com os caminhos completos dos arquivos</li>
+    </ol>
+    <div style="margin-top:12px;background:rgba(255,107,0,.08);border-left:3px solid #ff6b00;padding:10px 14px;border-radius:0 6px 6px 0">
+      <strong style="color:#ff6b00">Escopo necessário:</strong> <code style="color:var(--fg)">boleto-cobranca.read</code> ou <code style="color:var(--fg)">extrato.read</code><br>
+      <strong style="color:#ff6b00">Ambiente:</strong> Produção (sandbox tem dados fictícios)
+    </div>
+  </div>
+</details>
+
+<form method="POST">
+<div class="form-nerds">
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">Client ID *</label>
+      <input type="text" name="inter_client_id" class="form-control"
+             value="{{ inter_client_id }}"
+             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Client Secret *</label>
+      <input type="password" name="inter_client_secret" class="form-control"
+             value="{{ inter_client_secret }}"
+             placeholder="Sua chave secreta">
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">Caminho do Certificado (.crt)</label>
+      <input type="text" name="inter_cert_path" class="form-control"
+             value="{{ inter_cert_path }}"
+             placeholder="C:\Inter\certificado.crt"
+             style="font-family:monospace;font-size:13px">
+      <small style="color:var(--fg-muted);font-size:11px">Caminho completo para o arquivo .crt</small>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Caminho da Chave Privada (.key)</label>
+      <input type="text" name="inter_key_path" class="form-control"
+             value="{{ inter_key_path }}"
+             placeholder="C:\Inter\chave-privada.key"
+             style="font-family:monospace;font-size:13px">
+      <small style="color:var(--fg-muted);font-size:11px">Caminho completo para o arquivo .key</small>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-nerds btn-success">
+      <i class="fas fa-save"></i>Salvar Configurações
+    </button>
+    <a href="{{ url_for('boletos') }}" class="btn-nerds btn-ghost">Cancelar</a>
+  </div>
+
+</div>
+</form>
+
+<!-- Separador -->
+<div style="height:1px;background:var(--border);margin:32px 0"></div>
+
+<!-- Teste de conexão -->
+<div style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px">
+  <h3 style="font-size:14px;font-weight:600;margin:0 0 12px;color:var(--fg)">
+    <i class="fas fa-plug me-2" style="color:#ff6b00"></i>Testar Sincronização
+  </h3>
+  <p style="font-size:13px;color:var(--fg-muted);margin-bottom:16px">
+    Após salvar as credenciais, clique em <strong>Sincronizar Inter</strong> na página de boletos
+    para importar os lançamentos a débito dos últimos 60 dias.
+  </p>
+  <a href="{{ url_for('boletos') }}" class="btn-nerds btn-primary" style="background:#ff6b00;border-color:#ff6b00">
+    <i class="fas fa-sync"></i>Ir para Boletos
+  </a>
+</div>
+{% endblock %}

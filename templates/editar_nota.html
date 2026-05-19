@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Editar NF {{ nf.numero }}{% endblock %}
+{% block page_title %}Editar NF {{ nf.numero }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fas fa-edit"></i>Editar NF {{ nf.numero }}</h1>
+  <a href="{{ url_for('notas') }}" class="btn-nerds btn-ghost"><i class="fas fa-arrow-left"></i>Voltar</a>
+</div>
+
+<form method="POST">
+  <div class="form-nerds">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Número</label>
+        <input type="text" class="form-control" value="{{ nf.numero }}" disabled style="opacity:.6">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mês de Referência</label>
+        <input type="text" name="mes_ref" class="form-control" value="{{ nf.mes_ref }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tomador (Cliente)</label>
+      <select name="cliente_id" class="form-select">
+        <option value="">— Selecione —</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}" {% if nf.cliente_id == c.id %}selected{% endif %}>{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Valor da NF (R$)</label>
+        <input type="text" name="valor" class="form-control"
+               value="{{ '%.2f'|format(nf.valor) }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Imposto (%)</label>
+        <input type="number" name="imposto_pct" class="form-control"
+               value="{{ nf.imposto_pct }}" step="0.01">
+      </div>
+    </div>
+
+    <!-- Resumo atual -->
+    <div style="background:var(--panel2);border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;">
+      <div style="color:var(--fg-muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Cálculo atual</div>
+      <div class="d-flex justify-content-between"><span>Bruto:</span><span style="font-weight:600">{{ nf.valor | brl }}</span></div>
+      <div class="d-flex justify-content-between" style="color:var(--red)"><span>(-) Imposto {{ nf.imposto_pct }}%:</span><span>- {{ nf.imposto_valor | brl }}</span></div>
+      <div class="d-flex justify-content-between" style="color:var(--green);font-weight:700;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><span>= Líquido:</span><span>{{ nf.valor_liquido | brl }}</span></div>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label class="form-label">Data de Emissão</label>
+        <input type="date" name="data_emissao" class="form-control"
+               value="{{ nf.data_emissao.strftime('%Y-%m-%d') if nf.data_emissao else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data de Envio</label>
+        <input type="date" name="data_envio" class="form-control"
+               value="{{ nf.data_envio.strftime('%Y-%m-%d') if nf.data_envio else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data de Pagamento</label>
+        <input type="date" name="data_pagamento" class="form-control"
+               value="{{ nf.data_pagamento.strftime('%Y-%m-%d') if nf.data_pagamento else '' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        {% for s in ['EMITIDA','ENVIADA','PAGO','CANCELADA'] %}
+        <option value="{{ s }}" {% if nf.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Observações</label>
+      <textarea name="observacao" class="form-control" rows="2">{{ nf.observacao }}</textarea>
+    </div>
+
+    <!-- Pipeline da NF -->
+    <div style="background:var(--panel2);border-radius:var(--radius);padding:16px;border:1px solid var(--border)">
+      <div style="font-size:12px;font-weight:600;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px">
+        <i class="fas fa-tasks me-2" style="color:var(--accent)"></i>Pipeline da NF
+        {% set pct = (nf.pipeline_concluido / nf.pipeline_total * 100)|int %}
+        <span style="float:right;font-size:11px;font-weight:500;color:{% if pct==100 %}var(--green){% elif pct>0 %}var(--yellow){% else %}var(--fg-muted){% endif %}">
+          {{ nf.pipeline_concluido }}/{{ nf.pipeline_total }} etapas
+        </span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Empenho / Nº NF do cliente</label>
+        <input type="text" name="empenho" class="form-control"
+               value="{{ nf.empenho or '' }}"
+               placeholder="Ex: NF 000049 ou número do empenho"
+               style="font-family:monospace">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="exige_certidoes" {% if nf.exige_certidoes %}checked{% endif %}
+                 style="width:16px;height:16px;accent-color:var(--yellow)">
+          <span><i class="fas fa-certificate me-1" style="color:var(--yellow)"></i>Cliente exige certidões</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="relatorio_recebido" {% if nf.relatorio_recebido %}checked{% endif %}
+                 style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-clipboard-check me-1" style="color:var(--green)"></i>Relatório recebido</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="nf_pedida_contador" {% if nf.nf_pedida_contador %}checked{% endif %}
+                 style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-phone me-1" style="color:var(--green)"></i>NF pedida ao contador</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="contador_enviou_nf" {% if nf.contador_enviou_nf %}checked{% endif %}
+                 style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-envelope me-1" style="color:var(--green)"></i>Contador enviou NF</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--fg-muted)">
+          <input type="checkbox" name="nf_enviada_tomador" {% if nf.nf_enviada_tomador %}checked{% endif %}
+                 style="width:16px;height:16px;accent-color:var(--green)">
+          <span><i class="fas fa-paper-plane me-1" style="color:var(--green)"></i>NF enviada ao tomador</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-nerds btn-success"><i class="fas fa-save"></i>Salvar</button>
+      <a href="{{ url_for('notas') }}" class="btn-nerds btn-ghost">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+{% block title %}Notas Fiscais{% endblock %}
+{% block page_title %}<i class="fas fa-file-invoice-dollar me-2" style="color:var(--accent)"></i>Notas Fiscais{% endblock %}
+
+{% block content %}
+<style>
+.step-btn {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:50%;border:none;cursor:pointer;
+  background:rgba(255,255,255,.06);color:var(--fg-muted);
+  font-size:11px;transition:.15s;padding:0;
+}
+.step-btn:hover  { background:rgba(108,99,255,.25);color:var(--accent); }
+.step-btn.done   { background:rgba(16,185,129,.18);color:var(--green); }
+.step-btn.saving { opacity:.5;pointer-events:none; }
+.pipeline-wrap   { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
+.certidao-tag    { font-size:10px;padding:2px 6px;border-radius:20px;
+                   background:rgba(234,179,8,.15);color:var(--yellow);
+                   border:1px solid rgba(234,179,8,.3);white-space:nowrap; }
+.empenho-chip    { font-size:10px;font-family:monospace;padding:2px 6px;border-radius:4px;
+                   background:rgba(108,99,255,.12);color:var(--accent);cursor:pointer;
+                   border:1px dashed rgba(108,99,255,.3); }
+.empenho-chip:hover { background:rgba(108,99,255,.22); }
+.progress-bar-wrap { height:3px;border-radius:3px;background:var(--border);margin-top:4px;width:100%;min-width:80px; }
+.progress-bar-fill { height:100%;border-radius:3px;background:var(--green);transition:.3s; }
+</style>
+
+<div class="page-header">
+  <h1><i class="fas fa-file-invoice-dollar"></i>Notas Fiscais</h1>
+  <a href="{{ url_for('nova_nota') }}" class="btn-nerds btn-primary">
+    <i class="fas fa-plus"></i>Nova NF
+  </a>
+</div>
+
+<!-- Alerta: NFs pendentes de ação -->
+{% set pendentes = notas | selectattr('status','ne','PAGO') | selectattr('status','ne','CANCELADA') | list %}
+{% set sem_pipeline = pendentes | selectattr('pipeline_concluido','lt',pendentes[0].pipeline_total if pendentes else 4) | list if pendentes else [] %}
+{% if sem_pipeline %}
+<div style="background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.25);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13px;color:#fde68a;display:flex;align-items:center;gap:10px">
+  <i class="fas fa-tasks" style="font-size:18px"></i>
+  <div>
+    <strong>{{ pendentes|length }} NF(s) em aberto</strong> — use os ícones de pipeline para marcar cada etapa concluída.
+    <div style="margin-top:3px;opacity:.8;font-size:12px">
+      <i class="fas fa-clipboard-check me-1"></i>Relatório &nbsp;
+      <i class="fas fa-stamp me-1"></i>Empenho &nbsp;
+      <i class="fas fa-phone me-1"></i>Pediu NF &nbsp;
+      <i class="fas fa-envelope me-1"></i>Contador enviou &nbsp;
+      <i class="fas fa-paper-plane me-1"></i>NF enviada
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Filtros -->
+<form method="GET" class="filter-bar">
+  <select name="mes" class="form-select">
+    <option value="">Todos os meses</option>
+    {% for m in meses %}<option value="{{ m }}" {% if m == mes_sel %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  <select name="status" class="form-select">
+    <option value="">Todos os status</option>
+    {% for s in ['EMITIDA','ENVIADA','PAGO','CANCELADA'] %}
+    <option value="{{ s }}" {% if s == status_sel %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn-nerds btn-ghost"><i class="fas fa-filter"></i>Filtrar</button>
+  <a href="{{ url_for('notas') }}" class="btn-nerds btn-ghost"><i class="fas fa-times"></i>Limpar</a>
+</form>
+
+<!-- KPIs -->
+<div class="kpi-grid" style="margin-bottom:16px;">
+  <div class="kpi-card purple">
+    <div class="kpi-label">Total Bruto</div>
+    <div class="kpi-value">{{ total_bruto | brl }}</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">Impostos (11,5%)</div>
+    <div class="kpi-value red">- {{ total_imposto | brl }}</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Total Líquido</div>
+    <div class="kpi-value green">{{ total_liquido | brl }}</div>
+  </div>
+</div>
+
+{% if notas %}
+<div class="table-wrapper">
+  <table class="table-nerds">
+    <thead>
+      <tr>
+        <th>Nº NF</th>
+        <th>Tomador</th>
+        <th>Mês Ref.</th>
+        <th>Valor Bruto</th>
+        <th>Líquido</th>
+        <th>Emissão</th>
+        <th>Pagamento</th>
+        <th>Status</th>
+        <th style="min-width:210px">
+          Pipeline
+          <span style="font-size:10px;font-weight:400;color:var(--fg-muted);margin-left:4px">
+            Rel · Emp · Ped · Env · Tom
+          </span>
+        </th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for nf in notas %}
+      <tr id="row-{{ nf.id }}">
+        <td>
+          <span style="font-family:monospace;font-weight:700;color:var(--accent)">{{ nf.numero }}</span>
+          {% if nf.exige_certidoes %}
+          <div><span class="certidao-tag"><i class="fas fa-certificate me-1"></i>Certidões</span></div>
+          {% endif %}
+        </td>
+        <td style="font-weight:600">{{ nf.cliente.nome if nf.cliente else '<span style="color:var(--fg-muted)">—</span>' }}</td>
+        <td><span class="tag">{{ nf.mes_ref or '—' }}</span></td>
+        <td style="font-weight:600">{{ nf.valor | brl }}</td>
+        <td style="font-weight:700;color:var(--green)">{{ nf.valor_liquido | brl }}</td>
+        <td style="color:var(--fg-muted)">{{ nf.data_emissao.strftime('%d/%m/%Y') if nf.data_emissao else '—' }}</td>
+        <td style="color:var(--fg-muted)">{{ nf.data_pagamento.strftime('%d/%m/%Y') if nf.data_pagamento else '—' }}</td>
+        <td>
+          <span class="badge-status badge-{{ nf.status.lower() }}">
+            {% if nf.status == 'PAGO' %}✓{% elif nf.status == 'ENVIADA' %}→{% elif nf.status == 'CANCELADA' %}✗{% else %}○{% endif %}
+            {{ nf.status }}
+          </span>
+        </td>
+        <!-- ══ PIPELINE ══ -->
+        <td>
+          <div class="pipeline-wrap">
+            <!-- 1. Relatório recebido -->
+            <button class="step-btn {% if nf.relatorio_recebido %}done{% endif %}"
+                    onclick="toggleStep({{ nf.id }}, 'relatorio_recebido', this)"
+                    title="1. Relatório recebido do cliente">
+              <i class="fas fa-clipboard-check"></i>
+            </button>
+            <!-- 2. Empenho (clique para editar) -->
+            <span class="empenho-chip"
+                  id="emp-{{ nf.id }}"
+                  onclick="editarEmpenho({{ nf.id }}, this)"
+                  title="2. Empenho / Nº NF — clique para editar">
+              {% if nf.empenho %}<i class="fas fa-stamp me-1"></i>{{ nf.empenho }}{% else %}<i class="fas fa-stamp me-1"></i>Emp.{% endif %}
+            </span>
+            <!-- 3. NF pedida ao contador -->
+            <button class="step-btn {% if nf.nf_pedida_contador %}done{% endif %}"
+                    onclick="toggleStep({{ nf.id }}, 'nf_pedida_contador', this)"
+                    title="3. NF pedida ao contador">
+              <i class="fas fa-phone"></i>
+            </button>
+            <!-- 4. Contador enviou NF -->
+            <button class="step-btn {% if nf.contador_enviou_nf %}done{% endif %}"
+                    onclick="toggleStep({{ nf.id }}, 'contador_enviou_nf', this)"
+                    title="4. Contador enviou a NF">
+              <i class="fas fa-envelope"></i>
+            </button>
+            <!-- 5. NF enviada ao tomador -->
+            <button class="step-btn {% if nf.nf_enviada_tomador %}done{% endif %}"
+                    onclick="toggleStep({{ nf.id }}, 'nf_enviada_tomador', this)"
+                    title="5. NF enviada ao tomador">
+              <i class="fas fa-paper-plane"></i>
+            </button>
+          </div>
+          <!-- Barra de progresso -->
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill"
+                 id="prog-{{ nf.id }}"
+                 style="width:{{ (nf.pipeline_concluido / nf.pipeline_total * 100)|int }}%">
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{{ url_for('editar_nota', nf_id=nf.id) }}" class="btn-nerds btn-ghost btn-sm" title="Editar">
+              <i class="fas fa-edit"></i>
+            </a>
+            {% if current_user.nivel == 'admin' %}
+            <form method="POST" action="{{ url_for('excluir_nota', nf_id=nf.id) }}"
+                  onsubmit="return confirm('Excluir NF {{ nf.numero }}?')">
+              <button type="submit" class="btn-nerds btn-danger btn-sm" title="Excluir">
+                <i class="fas fa-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="color:var(--fg-muted)">{{ notas|length }} nota(s)</td>
+        <td style="color:var(--fg)">{{ total_bruto | brl }}</td>
+        <td style="color:var(--green)">{{ total_liquido | brl }}</td>
+        <td colspan="5"></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% else %}
+<div class="table-wrapper">
+  <div class="empty-state">
+    <i class="fas fa-file-invoice-dollar"></i>
+    <h3>Nenhuma nota encontrada</h3>
+    <p>Tente outro filtro ou cadastre uma nova NF.</p>
+    <div class="mt-3"><a href="{{ url_for('nova_nota') }}" class="btn-nerds btn-primary">+ Nova NF</a></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Toggle step ──────────────────────────────────────────
+function toggleStep(nfId, campo, btn) {
+  btn.classList.add('saving');
+  fetch(`/notas/${nfId}/toggle/${campo}`, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      btn.classList.remove('saving');
+      if (d.ok) {
+        btn.classList.toggle('done', d.value);
+        recalcProgress(nfId);
+      }
+    })
+    .catch(() => btn.classList.remove('saving'));
+}
+
+// ── Recalculate progress bar ──────────────────────────────
+function recalcProgress(nfId) {
+  const row  = document.getElementById('row-' + nfId);
+  const btns = row.querySelectorAll('.step-btn');
+  const done = [...btns].filter(b => b.classList.contains('done')).length;
+  const pct  = Math.round(done / btns.length * 100);
+  const bar  = document.getElementById('prog-' + nfId);
+  if (bar) bar.style.width = pct + '%';
+}
+
+// ── Editar empenho inline ─────────────────────────────────
+function editarEmpenho(nfId, span) {
+  const atual = span.dataset.empenho || span.textContent.replace(/\s*Emp\.\s*/,'').trim();
+  const novo = prompt('Empenho / Nº NF:', atual === 'Emp.' ? '' : atual);
+  if (novo === null) return;  // cancelou
+  fetch(`/notas/${nfId}/empenho`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ empenho: novo.trim() })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      span.dataset.empenho = d.empenho;
+      span.innerHTML = d.empenho
+        ? `<i class="fas fa-stamp" style="margin-right:3px"></i>${d.empenho}`
+        : `<i class="fas fa-stamp" style="margin-right:3px"></i>Emp.`;
+    }
+  });
+}
+</script>
+{% endblock %}
