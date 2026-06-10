@@ -1,10 +1,10 @@
 @echo off
 cd /d "%~dp0"
-title Sistema Nerds da Libras
+title SISTEMA CONTROLE FINANCEIRO
 
 echo.
 echo  ====================================
-echo   Nerds da Libras — Sistema Web
+echo   SISTEMA CONTROLE FINANCEIRO
 echo  ====================================
 echo.
 

@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════
-   NERDS DA LIBRAS — Sistema Web  |  Dark Theme
+   SISTEMA CONTROLE FINANCEIRO  |  Dark Theme
    ══════════════════════════════════════════════════════ */
 
 :root {
@@ -64,14 +64,16 @@ body {
   padding: 20px 16px;
   border-bottom: 1px solid var(--border);
   min-height: var(--topbar-h);
-  white-space: nowrap;
+  white-space: normal;
 }
 .brand-icon { font-size: 22px; flex-shrink: 0; }
 .brand-text {
-  font-size: 15px;
+  font-size: 12px;
+  line-height: 1.2;
   font-weight: 700;
   color: var(--accent);
-  letter-spacing: .3px;
+  letter-spacing: 0;
+  max-width: 160px;
 }
 .sidebar.collapsed .brand-text { display: none; }
 
@@ -514,7 +516,7 @@ body {
   margin-bottom: 32px;
 }
 .login-logo .logo-icon { font-size: 48px; margin-bottom: 10px; }
-.login-logo h1 { font-size: 20px; font-weight: 700; color: var(--accent); }
+.login-logo h1 { font-size: 18px; line-height: 1.2; font-weight: 700; color: var(--accent); }
 .login-logo p  { font-size: 12px; color: var(--fg-muted); margin-top: 4px; }
 
 .login-card .form-label { color: var(--fg-muted); }

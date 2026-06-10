@@ -323,7 +323,7 @@ def _html_convite(ev, url_aceitar, url_recusar):
   .footer{{background:#0f172a;padding:14px;text-align:center;font-size:11px;color:#475569}}
 </style></head><body>
 <div class="card">
-  <div class="hdr"><h1>🤟 Nerds da Libras</h1><p>Convite de Evento</p></div>
+  <div class="hdr"><h1>SISTEMA CONTROLE FINANCEIRO</h1><p>Convite de Evento</p></div>
   <div class="body">
     <p class="greeting">Olá <strong>{interp}</strong>, você recebeu um convite para o seguinte evento:</p>
     <table class="table">
@@ -339,7 +339,7 @@ def _html_convite(ev, url_aceitar, url_recusar):
       <a href="{url_recusar}" class="btn recusar">✗&nbsp; RECUSAR</a>
     </div>
   </div>
-  <div class="footer">Nerds da Libras LTDA &nbsp;·&nbsp; Este link expira em 7 dias</div>
+  <div class="footer">SISTEMA CONTROLE FINANCEIRO &nbsp;·&nbsp; Este link expira em 7 dias</div>
 </div></body></html>"""
 
 
@@ -356,7 +356,7 @@ def enviar_email_smtp(destinatario, assunto, html_body):
 
     msg = MIMEMultipart('alternative')
     msg['Subject'] = assunto
-    msg['From']    = f'Nerds da Libras <{remetente}>'
+    msg['From']    = f'SISTEMA CONTROLE FINANCEIRO <{remetente}>'
     msg['To']      = destinatario
     msg.attach(MIMEText(html_body, 'html', 'utf-8'))
 
@@ -642,7 +642,7 @@ def enviar_convite(ev_id):
 
     html = _html_convite(ev, url_aceitar, url_recusar)
     cliente_nome = ev.cliente.nome if ev.cliente else 'evento'
-    assunto = f'Nerds da Libras — Convite: {cliente_nome} em {ev.data.strftime("%d/%m/%Y")}'
+    assunto = f'SISTEMA CONTROLE FINANCEIRO — Convite: {cliente_nome} em {ev.data.strftime("%d/%m/%Y")}'
 
     ok, msg = enviar_email_smtp(ev.interprete.email, assunto, html)
     flash(msg, 'success' if ok else 'danger')
@@ -1070,8 +1070,8 @@ def config_email():
         if request.form.get('testar'):
             ok, msg = enviar_email_smtp(
                 ConfigSistema.get('smtp_user'),
-                'Teste — Nerds da Libras',
-                '<p>Email de teste enviado com sucesso pelo sistema Nerds da Libras!</p>'
+                'Teste — SISTEMA CONTROLE FINANCEIRO',
+                '<p>Email de teste enviado com sucesso pelo SISTEMA CONTROLE FINANCEIRO!</p>'
             )
             flash(msg, 'success' if ok else 'danger')
         else:
